@@ -1893,6 +1893,23 @@ int main(int argc, char** argv) {
             return 1;
         }
         status = setup::check(data_dir);
+        if (prepare_lines && !data_move_error.empty()) {
+            std::printf("Your data could not be copied to the launcher's folder: %s\n", data_move_error.c_str());
+            return 1;
+        }
+        if (prepare_lines && status.state == setup::State::Ready) {
+            // (a launcher runs --prepare after every update, and on a game set up before it gave the folder: built
+            // already by this version from the same ROM, there is nothing to do)
+            bool same_rom = setup_rom.empty();
+            if (!same_rom) {
+                const setup::RomCheck given = setup::verify_rom(setup_rom), kept = setup::verify_rom(status.rom);
+                same_rom = given.ok && kept.ok && given.sha1 == kept.sha1;
+            }
+            if (same_rom) {
+                std::printf("progress 1 Already built\n");
+                return 0;
+            }
+        }
         if (setup_only) {
             // No window: setup from the command line (testing).
             setup::Request request{data_dir, setup_rom, toolchain_dir};
