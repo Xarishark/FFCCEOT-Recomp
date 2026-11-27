@@ -13,27 +13,34 @@
   },
   "prepare": {
     "program": ["ffcc.exe", "FFCCEOT-Recomp.AppImage"],
-    "args": ["--prepare", "--setup-rom", "{game}"],
+    "args": ["--prepare", "--data-dir", "{data}", "--setup-rom={game}"],
     "label": "Building the game from your ROM",
-    "timeout": 900
+    "done": ["{data}/game/manifest.ini"],
+    "keeps_copy": true
   },
   "start": {
     "program": ["ffcc.exe", "FFCCEOT-Recomp.AppImage"],
-    "args": ["--skip-start-screen"]
+    "args": ["--skip-start-screen", "--data-dir", "{data}"]
   },
   "folders": {
+    "game": [
+      { "path": "{data}/game" }
+    ],
     "saves": [
+      { "path": "{data}/saves", "if": "{data}/.copied-from-old-data-folder" },
       { "path": "{install}/data/saves", "if": "{install}/portable.txt" },
       { "path": "{config}/FFCCEOT-Recomp/EchoesOfTime/saves", "if": "{config}/FFCCEOT-Recomp/EchoesOfTime" },
       { "path": "{local}/FFCCEOT-Recomp/EchoesOfTime/saves" }
     ],
     "logs": [
+      { "path": "{data}/logs", "if": "{data}/.copied-from-old-data-folder" },
       { "path": "{install}/data/logs", "if": "{install}/portable.txt" },
       { "path": "{config}/FFCCEOT-Recomp/EchoesOfTime/logs", "if": "{config}/FFCCEOT-Recomp/EchoesOfTime" },
       { "path": "{local}/FFCCEOT-Recomp/EchoesOfTime/logs" }
     ]
   },
   "saves": [
+    "{data}/saves",
     "{install}/data/saves",
     "{config}/FFCCEOT-Recomp/EchoesOfTime/saves",
     "{local}/FFCCEOT-Recomp/EchoesOfTime/saves"
