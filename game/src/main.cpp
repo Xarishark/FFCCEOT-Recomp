@@ -29,6 +29,7 @@
 #include "app_icon.hpp"
 #include "cfie_game.hpp"
 #include "crash_report.hpp"
+#include "data_move.hpp"
 #include "game_module.hpp"
 #include "report.hpp"
 #include "input.hpp"
@@ -1477,6 +1478,7 @@ int main(int argc, char** argv) {
     const int first_option = explicit_rom ? 2 : 1;
     std::filesystem::path data_dir, save_path, settings_path;
     bool data_dir_given = false;
+    std::string data_move_error;
     {
         // --data-dir <folder> (testing) keeps everything in that folder; portable.txt next to the program keeps it in a
         // data folder beside it.
@@ -1489,10 +1491,22 @@ int main(int argc, char** argv) {
         std::filesystem::path given;
         for (int i = first_option; i + 1 < argc; i++)
             if (std::strcmp(argv[i], "--data-dir") == 0) given = argv[i + 1];
-        data_dir_given = !given.empty();
+        // RecompLauncher passes its data folder (RECOMPLAUNCHER_DATA) as --data-dir. The first time, what the game kept
+        // where it would otherwise go is copied there (data_move.hpp); until that copy has finished, it stays there.
+        const char* launcher_data = std::getenv("RECOMPLAUNCHER_DATA");
+        bool from_launcher = false;
         if (!given.empty()) {
             data_dir = given;
             std::filesystem::create_directories(data_dir, ec);
+            from_launcher = launcher_data && *launcher_data && std::filesystem::equivalent(given, launcher_data, ec);
+            if (from_launcher) {
+                std::filesystem::path old;
+                if (base && std::filesystem::exists(std::filesystem::path(base) / "portable.txt", ec))
+                    old = std::filesystem::path(base) / "data";
+                else
+                    old = data_move::pref_path("FFCCEOT-Recomp", "EchoesOfTime");
+                if (!data_move::adopt(old, given, data_move_error)) data_dir = old;
+            }
         } else if (base && std::filesystem::exists(std::filesystem::path(base) / "portable.txt", ec)) {
             data_dir = std::filesystem::path(base) / "data";
             std::filesystem::create_directories(data_dir, ec);
@@ -1500,6 +1514,8 @@ int main(int argc, char** argv) {
             data_dir = pref;
             SDL_free(pref);
         }
+        // (the Windows exe's icon is still written when the launcher gives the folder: --data-dir alone is for tests)
+        data_dir_given = !given.empty() && !from_launcher;
         if (!data_dir.empty()) {
             save_path = data_dir / "saves" / "cfie.sav";
             settings_path = data_dir / "settings.ini";
@@ -1515,6 +1531,9 @@ int main(int argc, char** argv) {
     }
     report::set_data_dir(data_dir);
     if (!testing) report::start_log();
+    if (!data_move_error.empty())
+        std::fprintf(stderr, "your data was not copied to the launcher's folder yet (%s); it stays in %s this time\n",
+                     data_move_error.c_str(), data_dir.string().c_str());
     crash_report::install(testing || data_dir.empty() ? std::filesystem::path{} : data_dir / "crashes", !testing);
     if (argc >= 2 && (std::strcmp(argv[1], "--help") == 0 || std::strcmp(argv[1], "-h") == 0)) {
         std::fprintf(stderr,
