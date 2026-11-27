@@ -1590,7 +1590,7 @@ int main(int argc, char** argv) {
                      "start screen and setup:\n"
                      "  --prelaunch                          show the start screen even with a ROM on the command line\n"
                      "  --first-run                          offer the Welcome presets again\n"
-                     "  --setup-rom <file>                   the start screen starts with this ROM\n"
+                     "  --setup-rom <file>                   the start screen starts with this ROM (or --setup-rom=<file>)\n"
                      "  --setup-only                         set up from --setup-rom without a window, then exit\n"
                      "  --prepare                            --setup-only for a launcher: prints \"progress <0..1> <step>\" lines on stdout\n"
                      "  --skip-start-screen                  go straight to the game when it is set up (Settings, Interface does this for good)\n"
@@ -1807,6 +1807,8 @@ int main(int argc, char** argv) {
             ++i;  // (read above)
         } else if (a == "--setup-rom" && has_value) {
             setup_rom = argv[++i];
+        } else if (a.rfind("--setup-rom=", 0) == 0) {
+            setup_rom = a.substr(std::strlen("--setup-rom="));
         } else if (a == "--toolchain" && has_value) {
             toolchain_dir = argv[++i];
         } else if (a == "--save-file" && has_value)
