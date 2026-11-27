@@ -1486,6 +1486,15 @@ int main(int argc, char** argv) {
         // (an AppImage runs from a read-only mount: "next to the program" is next to the .AppImage file)
         std::string appimage_dir;
         if (const char* appimage = std::getenv("APPIMAGE")) appimage_dir = std::filesystem::path(appimage).parent_path().string();
+        // (an unpacked AppImage, as RecompLauncher runs it: APPDIR is its folder, the one with AppRun, when this
+        // program is inside it)
+        else if (const char* appdir = std::getenv("APPDIR"); appdir && *appdir && base_path) {
+            std::error_code e;
+            const std::filesystem::path dir = std::filesystem::weakly_canonical(appdir, e);
+            const std::filesystem::path self = std::filesystem::weakly_canonical(base_path, e);
+            const auto d = std::mismatch(dir.begin(), dir.end(), self.begin(), self.end()).first;
+            if (!dir.empty() && d == dir.end()) appimage_dir = dir.string();
+        }
         const char* base = appimage_dir.empty() ? base_path : appimage_dir.c_str();
         std::error_code ec;
         std::filesystem::path given;
