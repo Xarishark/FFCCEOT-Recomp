@@ -1,6 +1,6 @@
 // Taking a player's data from the folder the game used before into RecompLauncher's, once: a fresh start, a start with
-// old data, a copy cut short (the old folder stays in use, the next start finishes), a finished copy not done again, and
-// the old settings.ini over the one already in the new folder.
+// old data, a copy cut short (the old folder stays in use, the next start finishes), a finished copy not done again,
+// the old settings.ini over the one already in the new folder, and an old folder with a Greek name.
 #include <cstdio>
 #include <filesystem>
 #include <fstream>
@@ -125,6 +125,26 @@ int main() {
     fs::permissions(old_dir / "saves" / "cfip.sav", fs::perms::owner_all, ec);
     fs::remove_all(root, ec);
 #endif
+
+    // An old folder and an item with letters outside the system's code page (a Greek user name): copied, the marker
+    // names the folder in UTF-8, and a stopped copy's journal names the item in UTF-8 too.
+    const std::string item = "\xce\xb1\xcf\x81\xcf\x87\xce\xb5\xce\xaf\xce\xbf.txt";  // (UTF-8)
+    auto u8 = [](const std::string& text) { return fs::path(std::u8string(text.begin(), text.end())); };
+    const fs::path greek_old = root / u8("\xce\x93\xce\xb9\xcf\x8e\xcf\x81\xce\xb3\xce\xbf\xcf\x82") / "old";
+    put(greek_old / "saves" / "cfie.sav", "save");
+    put(greek_old / u8(item), "item");
+    put(data / u8(item), "from the stopped copy");
+    put(data / u8(item + ".part"), "half");
+    put(data / ".copying-items", item + "\n");
+    error.clear();
+    CHECK(data_move::adopt(greek_old, data, error));
+    CHECK(error.empty());
+    CHECK(get(data / "saves" / "cfie.sav") == "save");
+    CHECK(get(data / u8(item)) == "item");
+    CHECK(!fs::exists(data / u8(item + ".part")));
+    CHECK(get(marker).find(data_move::utf8(greek_old)) != std::string::npos);
+    CHECK(!fs::exists(data / ".copying-items"));
+    fs::remove_all(root, ec);
 
     // Where SDL_GetPrefPath would be, without making it.
     const fs::path pref = data_move::pref_path("FFCCEOT-Recomp", "EchoesOfTime");

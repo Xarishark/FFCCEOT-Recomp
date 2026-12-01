@@ -20,6 +20,10 @@ inline constexpr const char* kMarker = ".copied-from-old-data-folder";
 // and `error` says why.
 bool adopt(const std::filesystem::path& from, const std::filesystem::path& to, std::string& error);
 
+// The path as UTF-8, for messages and the files written here (on Windows, path::string() throws when the path has
+// characters the system's code page cannot hold, like a Greek user name).
+std::string utf8(const std::filesystem::path& path);
+
 // The folder SDL_GetPrefPath(org, app) gives, without making it.
 std::filesystem::path pref_path(const char* org, const char* app);
 

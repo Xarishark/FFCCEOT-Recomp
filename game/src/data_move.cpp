@@ -14,6 +14,11 @@ const std::string kPart = ".part";
 // The items an unfinished copy put in place, one name a line: written before each is renamed into place.
 const char* const kJournal = ".copying-items";
 
+// A name as kept in the journal (UTF-8), as a path again.
+fs::path from_utf8(const std::string& text) {
+    return fs::path(std::u8string(text.begin(), text.end()));
+}
+
 bool ends_with(const std::string& s, const std::string& end) {
     return s.size() >= end.size() && s.compare(s.size() - end.size(), end.size(), end) == 0;
 }
@@ -26,10 +31,11 @@ void undo(const fs::path& to) {
         std::ifstream journal(to / kJournal, std::ios::binary);
         std::string name;
         while (std::getline(journal, name))
-            if (!name.empty() && name != kMarker && fs::path(name).filename() == fs::path(name)) fs::remove_all(to / name, ec);
+            if (!name.empty() && name != kMarker && from_utf8(name).filename() == from_utf8(name))
+                fs::remove_all(to / from_utf8(name), ec);
     }
     for (const auto& e : fs::directory_iterator(to, ec))
-        if (ends_with(e.path().filename().string(), kPart)) {
+        if (ends_with(utf8(e.path().filename()), kPart)) {
             std::error_code ignored;
             fs::remove_all(e.path(), ignored);
         }
@@ -47,12 +53,12 @@ bool adopt(const fs::path& from, const fs::path& to, std::string& error) {
     if (fs::is_directory(from, ec)) {
         fs::directory_iterator it(from, ec);
         if (ec) {
-            error = "cannot read " + from.string() + ": " + ec.message();
+            error = "cannot read " + utf8(from) + ": " + ec.message();
             return false;
         }
         for (; it != fs::directory_iterator(); it.increment(ec)) {
             if (ec) {
-                error = "cannot read " + from.string() + ": " + ec.message();
+                error = "cannot read " + utf8(from) + ": " + ec.message();
                 return false;
             }
             std::error_code same;
@@ -71,20 +77,20 @@ bool adopt(const fs::path& from, const fs::path& to, std::string& error) {
         return false;
     };
     for (const fs::path& src : items) {
-        const std::string name = src.filename().string();
+        const std::string name = utf8(src.filename());
         const fs::path dst = to / src.filename();
         const bool replace = name == "settings.ini";
         if (!replace && (fs::exists(dst, ec) || fs::is_symlink(dst, ec))) continue;
-        const fs::path part = to / (name + kPart);
+        const fs::path part = to / from_utf8(name + kPart);
         fs::remove_all(part, ec);
         ec.clear();
         fs::copy(src, part, fs::copy_options::recursive | fs::copy_options::copy_symlinks, ec);
-        if (ec) return stop("cannot copy " + src.string() + ": " + ec.message());
+        if (ec) return stop("cannot copy " + utf8(src) + ": " + ec.message());
         {
             std::ofstream journal(to / kJournal, std::ios::binary | std::ios::app);
             journal << name << "\n";
             journal.flush();
-            if (!journal) return stop("cannot write " + (to / kJournal).string());
+            if (!journal) return stop("cannot write " + utf8(to / kJournal));
         }
         fs::rename(part, dst, ec);
         if (ec && replace) {
@@ -93,19 +99,24 @@ bool adopt(const fs::path& from, const fs::path& to, std::string& error) {
             ec.clear();
             fs::rename(part, dst, ec);
         }
-        if (ec) return stop("cannot put " + dst.string() + " in place: " + ec.message());
+        if (ec) return stop("cannot put " + utf8(dst) + " in place: " + ec.message());
     }
 
     std::ofstream marker(to / kMarker, std::ios::binary);
-    marker << "Your data from " << from.string() << " was copied here. That folder was left as it was.\n";
+    marker << "Your data from " << utf8(from) << " was copied here. That folder was left as it was.\n";
     marker.close();
     if (!marker) {
         std::error_code ignored;
         fs::remove(to / kMarker, ignored);
-        return stop("cannot write " + (to / kMarker).string());
+        return stop("cannot write " + utf8(to / kMarker));
     }
     fs::remove(to / kJournal, ec);
     return true;
+}
+
+std::string utf8(const fs::path& path) {
+    const auto text = path.u8string();
+    return {text.begin(), text.end()};
 }
 
 fs::path pref_path(const char* org, const char* app) {

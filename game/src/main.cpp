@@ -1552,7 +1552,7 @@ int main(int argc, char** argv) {
     if (!testing) report::start_log();
     if (!data_move_error.empty())
         std::fprintf(stderr, "your data was not copied to the launcher's folder yet (%s); it stays in %s this time\n",
-                     data_move_error.c_str(), data_dir.string().c_str());
+                     data_move_error.c_str(), data_move::utf8(data_dir).c_str());
     crash_report::install(testing || data_dir.empty() ? std::filesystem::path{} : data_dir / "crashes", !testing);
     if (argc >= 2 && (std::strcmp(argv[1], "--help") == 0 || std::strcmp(argv[1], "-h") == 0)) {
         std::fprintf(stderr,
