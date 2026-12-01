@@ -1514,6 +1514,16 @@ int main(int argc, char** argv) {
                     old = std::filesystem::path(base) / "data";
                 else
                     old = data_move::pref_path("FFCCEOT-Recomp", "EchoesOfTime");
+                // (the launcher runs --prepare before the first Play, so the copy is done there: it shows this line under
+                // its setup step while the folder is copied)
+                bool prepare = false;
+                for (int i = first_option; i < argc; i++)
+                    if (std::strcmp(argv[i], "--prepare") == 0) prepare = true;
+                if (prepare && !std::filesystem::exists(given / data_move::kMarker, ec) &&
+                    !std::filesystem::is_empty(old, ec) && !ec) {
+                    std::printf("progress 0 Copying your data from %s to the launcher's folder\n", old.string().c_str());
+                    std::fflush(stdout);
+                }
                 if (!data_move::adopt(old, given, data_move_error)) data_dir = old;
             }
         } else if (base && std::filesystem::exists(std::filesystem::path(base) / "portable.txt", ec)) {
