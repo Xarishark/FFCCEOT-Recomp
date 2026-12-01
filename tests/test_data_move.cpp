@@ -111,7 +111,8 @@ int main() {
         CHECK(!fs::exists(data / "saves"));
         CHECK(!fs::exists(data / "saves.part"));
         CHECK(!fs::exists(data / "game.part"));
-        CHECK(!fs::exists(data / ".copying-items"));        fs::permissions(old_dir / "saves" / "cfip.sav", fs::perms::owner_read | fs::perms::owner_write);
+        CHECK(!fs::exists(data / ".copying-items"));
+        fs::permissions(old_dir / "saves" / "cfip.sav", fs::perms::owner_read | fs::perms::owner_write);
         error.clear();
         CHECK(data_move::adopt(old_dir, data, error));
         CHECK(fs::exists(marker));
