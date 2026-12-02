@@ -72,8 +72,8 @@ The program is **unsigned**, so Windows SmartScreen or your antivirus may warn a
 game module it builds. Saves and settings live in `%APPDATA%\FFCCEOT-Recomp\EchoesOfTime` (Linux:
 `~/.local/share/FFCCEOT-Recomp/EchoesOfTime`); put a file named `portable.txt` next to the program (next to the
 `.AppImage` on Linux) to keep them in a `data` folder beside it instead. Played from RecompLauncher, everything is kept
-in the game's `recompdata` folder; the first time, what you already had in the folder above is copied there (the
-original is left as it was).
+in the game's `recompdata` folder instead. Nothing is moved there from the folder above: to keep playing a save you
+made before, copy its `saves` folder into `recompdata` yourself.
 
 ## Controls
 
