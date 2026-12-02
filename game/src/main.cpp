@@ -1505,6 +1505,10 @@ int main(int argc, char** argv) {
             data_dir = given;
             std::filesystem::create_directories(data_dir, ec);
             from_launcher = launcher_data && *launcher_data && std::filesystem::equivalent(given, launcher_data, ec);
+        } else if (launcher_data && *launcher_data) {
+            // (without --data-dir too, when the player skipped its Easy Setup: it wins over portable.txt)
+            data_dir = launcher_data;
+            std::filesystem::create_directories(data_dir, ec);
         } else if (base && std::filesystem::exists(std::filesystem::path(base) / "portable.txt", ec)) {
             data_dir = std::filesystem::path(base) / "data";
             std::filesystem::create_directories(data_dir, ec);
