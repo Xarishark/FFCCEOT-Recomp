@@ -29,7 +29,6 @@
 #include "app_icon.hpp"
 #include "cfie_game.hpp"
 #include "crash_report.hpp"
-#include "data_move.hpp"
 #include "game_module.hpp"
 #include "report.hpp"
 #include "input.hpp"
@@ -1478,10 +1477,9 @@ int main(int argc, char** argv) {
     const int first_option = explicit_rom ? 2 : 1;
     std::filesystem::path data_dir, save_path, settings_path;
     bool data_dir_given = false;
-    std::string data_move_error;
     {
-        // --data-dir <folder> (testing) keeps everything in that folder; portable.txt next to the program keeps it in a
-        // data folder beside it.
+        // --data-dir <folder> keeps everything in that folder; portable.txt next to the program keeps it in a data folder
+        // beside it.
         const char* base_path = SDL_GetBasePath();
         // (an AppImage runs from a read-only mount: "next to the program" is next to the .AppImage file)
         std::string appimage_dir;
@@ -1500,32 +1498,13 @@ int main(int argc, char** argv) {
         std::filesystem::path given;
         for (int i = first_option; i + 1 < argc; i++)
             if (std::strcmp(argv[i], "--data-dir") == 0) given = argv[i + 1];
-        // RecompLauncher passes its data folder (RECOMPLAUNCHER_DATA) as --data-dir. The first time, what the game kept
-        // where it would otherwise go is copied there (data_move.hpp); until that copy has finished, it stays there.
+        // (RecompLauncher passes its data folder, RECOMPLAUNCHER_DATA, as --data-dir)
         const char* launcher_data = std::getenv("RECOMPLAUNCHER_DATA");
         bool from_launcher = false;
         if (!given.empty()) {
             data_dir = given;
             std::filesystem::create_directories(data_dir, ec);
             from_launcher = launcher_data && *launcher_data && std::filesystem::equivalent(given, launcher_data, ec);
-            if (from_launcher) {
-                std::filesystem::path old;
-                if (base && std::filesystem::exists(std::filesystem::path(base) / "portable.txt", ec))
-                    old = std::filesystem::path(base) / "data";
-                else
-                    old = data_move::pref_path("FFCCEOT-Recomp", "EchoesOfTime");
-                // (the launcher runs --prepare before the first Play, so the copy is done there: it shows this line under
-                // its setup step while the folder is copied)
-                bool prepare = false;
-                for (int i = first_option; i < argc; i++)
-                    if (std::strcmp(argv[i], "--prepare") == 0) prepare = true;
-                if (prepare && !std::filesystem::exists(given / data_move::kMarker, ec) &&
-                    !std::filesystem::is_empty(old, ec) && !ec) {
-                    std::printf("progress 0 Copying your data to the launcher's folder\n");
-                    std::fflush(stdout);
-                }
-                if (!data_move::adopt(old, given, data_move_error)) data_dir = old;
-            }
         } else if (base && std::filesystem::exists(std::filesystem::path(base) / "portable.txt", ec)) {
             data_dir = std::filesystem::path(base) / "data";
             std::filesystem::create_directories(data_dir, ec);
@@ -1550,9 +1529,6 @@ int main(int argc, char** argv) {
     }
     report::set_data_dir(data_dir);
     if (!testing) report::start_log();
-    if (!data_move_error.empty())
-        std::fprintf(stderr, "your data was not copied to the launcher's folder yet (%s); it stays in %s this time\n",
-                     data_move_error.c_str(), data_move::utf8(data_dir).c_str());
     crash_report::install(testing || data_dir.empty() ? std::filesystem::path{} : data_dir / "crashes", !testing);
     if (argc >= 2 && (std::strcmp(argv[1], "--help") == 0 || std::strcmp(argv[1], "-h") == 0)) {
         std::fprintf(stderr,
@@ -1903,13 +1879,9 @@ int main(int argc, char** argv) {
             return 1;
         }
         status = setup::check(data_dir);
-        if (prepare_lines && !data_move_error.empty()) {
-            std::printf("Your data could not be copied to the launcher's folder: %s\n", data_move_error.c_str());
-            return 1;
-        }
         if (prepare_lines && status.state == setup::State::Ready) {
-            // (a launcher runs --prepare after every update, and on a game set up before it gave the folder: built
-            // already by this version from the same ROM, there is nothing to do)
+            // (a launcher runs --prepare after every update: built already by this version from the same ROM, there is
+            // nothing to do)
             bool same_rom = setup_rom.empty();
             if (!same_rom) {
                 const setup::RomCheck given = setup::verify_rom(setup_rom), kept = setup::verify_rom(status.rom);

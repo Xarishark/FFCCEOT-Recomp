@@ -53,8 +53,3 @@ add_test(NAME spell_ring COMMAND test_spell_ring)
 add_executable(test_release_info test_release_info.cpp ${PROJECT_SOURCE_DIR}/game/src/release_info.cpp)
 target_include_directories(test_release_info PRIVATE ${PROJECT_SOURCE_DIR}/game/src)
 add_test(NAME release_info COMMAND test_release_info)
-
-# Taking a player's data into the folder RecompLauncher gives the game, once (temporary folders only).
-add_executable(test_data_move test_data_move.cpp ${PROJECT_SOURCE_DIR}/game/src/data_move.cpp)
-target_include_directories(test_data_move PRIVATE ${PROJECT_SOURCE_DIR}/game/src)
-add_test(NAME data_move COMMAND test_data_move)
